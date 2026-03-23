@@ -269,6 +269,23 @@ def toggle_bot():
     return jsonify({"active": bot.bot_active, "status": status})
 
 
+@app.route("/api/reset", methods=["POST"])
+def reset_stats():
+    """Istatistikleri sifirla."""
+    bot.total_trades = 0
+    bot.wins = 0
+    bot.losses = 0
+    bot.total_pnl = 0.0
+    bot.best_trade = 0.0
+    bot.worst_trade = 0.0
+    bot.trade_history = []
+    bot.equity_curve = [30.0]
+    bot.risk_manager.daily_pnl = 0.0
+    bot.risk_manager.weekly_pnl = 0.0
+    logger.info("Istatistikler sifirlandi")
+    return jsonify({"ok": True})
+
+
 @app.route("/api/settings", methods=["POST"])
 def update_settings():
     """Strateji ayarlarini guncelle."""

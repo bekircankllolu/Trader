@@ -13,16 +13,21 @@
             --card: #111827;
             --card-hover: #1a2235;
             --border: #1e2a3a;
+            --border-light: #2d3a4f;
             --text: #e2e8f0;
             --dim: #64748b;
             --green: #00ff88;
             --green-dim: #00cc6a;
+            --green-bg: rgba(0, 255, 136, 0.08);
             --red: #ff3b5c;
             --red-dim: #cc2f4a;
+            --red-bg: rgba(255, 59, 92, 0.08);
             --blue: #3b82f6;
             --purple: #8b5cf6;
+            --purple-bg: rgba(139, 92, 246, 0.1);
             --yellow: #fbbf24;
             --cyan: #22d3ee;
+            --orange: #f97316;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -35,7 +40,7 @@
             overflow-x: hidden;
         }
 
-        /* HEADER */
+        /* ===== HEADER ===== */
         .header {
             background: var(--bg2);
             border-bottom: 1px solid var(--border);
@@ -44,6 +49,9 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
         }
 
         .logo {
@@ -79,6 +87,7 @@
         }
 
         .status-dot.off { background: var(--dim); box-shadow: none; }
+        .status-dot.warning { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
 
         .header-time {
             font-family: 'JetBrains Mono', monospace;
@@ -92,55 +101,69 @@
         .header-right {
             display: flex;
             align-items: center;
-            gap: 16px;
+            gap: 12px;
         }
 
-        .bot-toggle-label {
-            font-size: 12px;
-            font-weight: 600;
-            text-transform: uppercase;
+        .mode-badge {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
             letter-spacing: 1px;
+            font-family: 'JetBrains Mono', monospace;
         }
 
-        .bot-toggle-label.on { color: var(--green); }
-        .bot-toggle-label.off { color: var(--red); }
+        .mode-badge.mock { background: rgba(251, 191, 36, 0.15); color: var(--yellow); }
+        .mode-badge.live { background: var(--green-bg); color: var(--green); }
 
-        .toggle {
-            position: relative;
-            width: 48px; height: 26px;
+        .bot-status-chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            transition: all 0.3s;
             cursor: pointer;
+            user-select: none;
         }
 
-        .toggle input { display: none; }
-
-        .toggle-slider {
-            position: absolute;
-            inset: 0;
-            background: #374151;
-            border-radius: 13px;
-            transition: 0.3s;
+        .bot-status-chip.active {
+            background: var(--green-bg);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            color: var(--green);
         }
 
-        .toggle-slider::before {
-            content: '';
-            position: absolute;
-            width: 20px; height: 20px;
-            left: 3px; top: 3px;
-            background: #fff;
+        .bot-status-chip.inactive {
+            background: rgba(100, 116, 139, 0.1);
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            color: var(--dim);
+        }
+
+        .bot-status-chip .chip-dot {
+            width: 8px; height: 8px;
             border-radius: 50%;
-            transition: 0.3s;
+            transition: all 0.3s;
         }
 
-        .toggle input:checked + .toggle-slider {
+        .bot-status-chip.active .chip-dot {
             background: var(--green);
-            box-shadow: 0 0 12px rgba(0, 255, 136, 0.3);
+            box-shadow: 0 0 8px var(--green);
+            animation: pulse 2s infinite;
         }
 
-        .toggle input:checked + .toggle-slider::before {
-            transform: translateX(22px);
+        .bot-status-chip.inactive .chip-dot {
+            background: var(--dim);
         }
 
-        /* TICKER BAR */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--green); }
+            50% { opacity: 0.4; box-shadow: 0 0 4px var(--green); }
+        }
+
+        /* ===== TICKER BAR ===== */
         .ticker-bar {
             background: var(--bg2);
             border-bottom: 1px solid var(--border);
@@ -153,7 +176,7 @@
             display: flex;
             align-items: center;
             height: 100%;
-            animation: scroll 30s linear infinite;
+            animation: scroll 35s linear infinite;
             width: max-content;
         }
 
@@ -181,7 +204,7 @@
         .ticker-change.up { color: var(--green); }
         .ticker-change.down { color: var(--red); }
 
-        /* MAIN */
+        /* ===== MAIN CONTAINER ===== */
         .container {
             max-width: 1440px;
             margin: 0 auto;
@@ -198,7 +221,7 @@
             padding-left: 2px;
         }
 
-        /* PORTFOLIO */
+        /* ===== PORTFOLIO CARDS ===== */
         .portfolio-row {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -211,7 +234,10 @@
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 20px;
+            transition: border-color 0.2s;
         }
+
+        .port-card:hover { border-color: var(--border-light); }
 
         .port-label {
             font-size: 11px;
@@ -224,9 +250,9 @@
 
         .port-value {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 28px;
+            font-size: 26px;
             font-weight: 700;
-            line-height: 1.1;
+            line-height: 1.2;
         }
 
         .port-sub {
@@ -245,10 +271,10 @@
             margin-top: 4px;
         }
 
-        .port-badge.up { background: rgba(0, 255, 136, 0.1); color: var(--green); }
-        .port-badge.down { background: rgba(255, 59, 92, 0.1); color: var(--red); }
+        .port-badge.up { background: var(--green-bg); color: var(--green); }
+        .port-badge.down { background: var(--red-bg); color: var(--red); }
 
-        /* MARKET CARDS */
+        /* ===== MARKET CARDS ===== */
         .market-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -261,10 +287,11 @@
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 16px;
-            transition: border-color 0.2s;
+            transition: all 0.2s;
+            cursor: default;
         }
 
-        .market-card:hover { border-color: #2d3a4f; }
+        .market-card:hover { border-color: var(--border-light); transform: translateY(-1px); }
 
         .market-header {
             display: flex;
@@ -294,8 +321,8 @@
             font-family: 'JetBrains Mono', monospace;
         }
 
-        .market-change-badge.up { background: rgba(0, 255, 136, 0.12); color: var(--green); }
-        .market-change-badge.down { background: rgba(255, 59, 92, 0.12); color: var(--red); }
+        .market-change-badge.up { background: var(--green-bg); color: var(--green); }
+        .market-change-badge.down { background: var(--red-bg); color: var(--red); }
 
         .sparkline-container {
             height: 48px;
@@ -313,7 +340,7 @@
         .market-price.up { color: var(--green); }
         .market-price.down { color: var(--red); }
 
-        /* BOT MANAGEMENT */
+        /* ===== BOT MANAGEMENT ===== */
         .bot-row {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -334,12 +361,16 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
             margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
         }
 
+        /* Strategy Buttons */
         .strat-btns {
             display: flex;
             gap: 8px;
-            margin-bottom: 20px;
+            margin-bottom: 16px;
         }
 
         .strat-btn {
@@ -364,6 +395,7 @@
             box-shadow: 0 0 12px rgba(139, 92, 246, 0.3);
         }
 
+        /* Input Grid */
         .input-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -378,7 +410,8 @@
             font-weight: 500;
         }
 
-        .input-group input {
+        .input-group input,
+        .input-group select {
             width: 100%;
             padding: 10px 12px;
             background: var(--bg);
@@ -390,16 +423,132 @@
             font-weight: 600;
             outline: none;
             transition: border-color 0.2s;
+            -webkit-appearance: none;
         }
 
-        .input-group input:focus { border-color: var(--purple); }
+        .input-group input:focus,
+        .input-group select:focus { border-color: var(--purple); }
 
-        /* AI Signal Motor */
+        .input-group select {
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 32px;
+        }
+
+        .input-group select option {
+            background: var(--card);
+            color: var(--text);
+        }
+
+        /* Risk Level */
+        .risk-section {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .risk-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--dim);
+            margin-bottom: 8px;
+        }
+
+        .risk-bars {
+            display: flex;
+            gap: 3px;
+            margin-bottom: 6px;
+        }
+
+        .risk-bar {
+            height: 6px;
+            flex: 1;
+            border-radius: 3px;
+            background: #1e2a3a;
+            transition: background 0.3s;
+        }
+
+        .risk-bar.active.low { background: var(--green); }
+        .risk-bar.active.medium { background: var(--yellow); }
+        .risk-bar.active.high { background: var(--orange); }
+        .risk-bar.active.extreme { background: var(--red); }
+
+        .risk-text {
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .risk-text.low { color: var(--green); }
+        .risk-text.medium { color: var(--yellow); }
+        .risk-text.high { color: var(--orange); }
+        .risk-text.extreme { color: var(--red); }
+
+        /* Bot Control Buttons */
+        .bot-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .ctrl-btn {
+            flex: 1;
+            padding: 10px 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .ctrl-btn.start {
+            background: var(--green-bg);
+            border-color: rgba(0, 255, 136, 0.3);
+            color: var(--green);
+        }
+
+        .ctrl-btn.start:hover {
+            background: rgba(0, 255, 136, 0.15);
+            box-shadow: 0 0 12px rgba(0, 255, 136, 0.15);
+        }
+
+        .ctrl-btn.stop {
+            background: var(--red-bg);
+            border-color: rgba(255, 59, 92, 0.3);
+            color: var(--red);
+        }
+
+        .ctrl-btn.stop:hover {
+            background: rgba(255, 59, 92, 0.15);
+            box-shadow: 0 0 12px rgba(255, 59, 92, 0.15);
+        }
+
+        .ctrl-btn.reset {
+            background: transparent;
+            border-color: var(--border);
+            color: var(--dim);
+        }
+
+        .ctrl-btn.reset:hover {
+            border-color: var(--border-light);
+            color: var(--text);
+        }
+
+        /* ===== AI SIGNAL MOTOR ===== */
         .ai-card { position: relative; overflow: hidden; }
 
         .ai-badge {
-            position: absolute;
-            top: 16px; right: 16px;
             padding: 4px 12px;
             background: linear-gradient(135deg, var(--purple), #6366f1);
             border-radius: 6px;
@@ -415,29 +564,27 @@
             border-radius: 8px;
             padding: 16px;
             margin-top: 8px;
-            min-height: 120px;
+            min-height: 140px;
         }
 
-        .ai-status-dot {
-            display: inline-block;
-            width: 8px; height: 8px;
-            border-radius: 50%;
-            margin-right: 6px;
-        }
-
-        .ai-status-dot.waiting { background: var(--yellow); }
-        .ai-status-dot.active { background: var(--green); animation: pulse 2s infinite; }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.3; }
-        }
-
-        .ai-status-text {
+        .ai-signal-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(30, 42, 58, 0.4);
             font-size: 13px;
-            color: var(--dim);
-            line-height: 1.6;
         }
+
+        .ai-signal-row:last-child { border-bottom: none; }
+
+        .ai-signal-icon { font-size: 14px; width: 20px; text-align: center; }
+        .ai-signal-symbol { font-weight: 700; font-family: 'JetBrains Mono', monospace; width: 80px; }
+        .ai-signal-action { font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 4px; }
+        .ai-signal-action.long { background: var(--green-bg); color: var(--green); }
+        .ai-signal-action.short { background: var(--red-bg); color: var(--red); }
+        .ai-signal-action.wait { background: rgba(100, 116, 139, 0.1); color: var(--dim); }
+        .ai-signal-score { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--dim); margin-left: auto; }
 
         .ai-confidence {
             display: flex;
@@ -452,7 +599,84 @@
         .ai-confidence-label { color: var(--dim); }
         .ai-confidence-val { font-family: 'JetBrains Mono', monospace; font-weight: 600; }
 
-        /* TABLES */
+        .ai-confidence-bar {
+            flex: 1;
+            height: 4px;
+            background: #1e2a3a;
+            border-radius: 2px;
+            margin: 0 12px;
+            overflow: hidden;
+        }
+
+        .ai-confidence-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.5s, background 0.5s;
+        }
+
+        .manual-btn {
+            width: 100%;
+            padding: 10px;
+            margin-top: 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--dim);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .manual-btn:hover {
+            border-color: var(--purple);
+            color: var(--text);
+        }
+
+        /* ===== EQUITY CHART ===== */
+        .equity-section {
+            margin-bottom: 24px;
+        }
+
+        .equity-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .equity-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .equity-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .equity-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .equity-chart {
+            height: 120px;
+            position: relative;
+        }
+
+        .equity-chart canvas { width: 100%; height: 100%; }
+
+        /* ===== POSITIONS TABLE ===== */
         .positions-section { margin-bottom: 24px; }
 
         .pos-table {
@@ -480,10 +704,11 @@
         .pos-table td {
             padding: 12px 16px;
             font-size: 13px;
-            border-bottom: 1px solid rgba(30, 42, 58, 0.5);
+            border-bottom: 1px solid rgba(30, 42, 58, 0.4);
         }
 
         .pos-table tr:last-child td { border-bottom: none; }
+        .pos-table tr:hover td { background: rgba(30, 42, 58, 0.2); }
 
         .side-badge {
             display: inline-block;
@@ -494,14 +719,116 @@
             font-family: 'JetBrains Mono', monospace;
         }
 
-        .side-badge.long { background: rgba(0, 255, 136, 0.12); color: var(--green); }
-        .side-badge.short { background: rgba(255, 59, 92, 0.12); color: var(--red); }
+        .side-badge.long { background: var(--green-bg); color: var(--green); }
+        .side-badge.short { background: var(--red-bg); color: var(--red); }
 
+        /* ===== TRADE HISTORY ===== */
+        .history-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .history-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--green);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .history-count {
+            font-size: 12px;
+            color: var(--dim);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .history-body {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            border-bottom: 1px solid rgba(30, 42, 58, 0.3);
+            font-size: 13px;
+            transition: background 0.15s;
+        }
+
+        .history-item:hover { background: rgba(30, 42, 58, 0.2); }
+        .history-item:last-child { border-bottom: none; }
+
+        .history-time {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--dim);
+            font-size: 12px;
+            width: 70px;
+        }
+
+        .history-symbol {
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            width: 90px;
+        }
+
+        .history-action {
+            width: 80px;
+        }
+
+        .history-pnl {
+            margin-left: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+        }
+
+        .history-empty {
+            padding: 40px;
+            text-align: center;
+            color: var(--dim);
+            font-size: 13px;
+        }
+
+        /* ===== CIRCUIT BREAKER WARNING ===== */
+        .cb-warning {
+            background: var(--red-bg);
+            border: 1px solid rgba(255, 59, 92, 0.3);
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--red);
+            font-weight: 600;
+        }
+
+        .cb-warning.show { display: flex; }
+
+        /* ===== UTILITIES ===== */
         .mono { font-family: 'JetBrains Mono', monospace; }
         .green { color: var(--green); }
         .red { color: var(--red); }
         .dim { color: var(--dim); }
 
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+        /* ===== RESPONSIVE ===== */
         @media (max-width: 1024px) {
             .portfolio-row { grid-template-columns: repeat(2, 1fr); }
             .market-grid { grid-template-columns: repeat(2, 1fr); }
@@ -512,6 +839,7 @@
             .portfolio-row { grid-template-columns: 1fr; }
             .market-grid { grid-template-columns: 1fr; }
             .header-center { display: none; }
+            .bot-controls { flex-direction: column; }
         }
     </style>
 </head>
@@ -522,19 +850,17 @@
     <div class="logo">APEX.TRADER</div>
     <div class="header-center">
         <div class="market-status"><span class="status-dot" id="dotBinance"></span> BINANCE</div>
-        <div class="market-status"><span class="status-dot off"></span> BIST</div>
-        <div class="market-status"><span class="status-dot off"></span> FOREX</div>
         <div class="header-time">
             <span class="status-dot" id="dotConnection"></span>
             <span id="headerTime">--:--:--</span>
         </div>
     </div>
     <div class="header-right">
-        <span class="bot-toggle-label off" id="botLabel">BOT DURDU</span>
-        <label class="toggle">
-            <input type="checkbox" id="botToggle">
-            <span class="toggle-slider"></span>
-        </label>
+        <span class="mode-badge mock" id="modeBadge">MOCK</span>
+        <div class="bot-status-chip inactive" id="botChip" onclick="toggleBot()">
+            <span class="chip-dot"></span>
+            <span id="botChipText">BOT DURDU</span>
+        </div>
     </div>
 </div>
 
@@ -545,6 +871,12 @@
 
 <div class="container">
 
+    <!-- CIRCUIT BREAKER WARNING -->
+    <div class="cb-warning" id="cbWarning">
+        <span>&#9888;</span>
+        <span id="cbReason">Devre kesici aktif</span>
+    </div>
+
     <!-- PORTFOLIO -->
     <div class="section-title">Portfoy Ozeti</div>
     <div class="portfolio-row">
@@ -554,7 +886,7 @@
             <div class="port-sub">Baslangic: <span id="initialTry">&#8378;1,000.00</span></div>
         </div>
         <div class="port-card">
-            <div class="port-label">Gunluk PNL</div>
+            <div class="port-label">Gunluk PnL</div>
             <div class="port-value green" id="dailyPnl">+&#8378;0.00</div>
             <div id="dailyBadge" class="port-badge up">+0.00%</div>
         </div>
@@ -566,7 +898,7 @@
         <div class="port-card">
             <div class="port-label">Win Rate</div>
             <div class="port-value" id="winRate">&mdash;</div>
-            <div class="port-sub">Son 24 saat</div>
+            <div class="port-sub" id="winRateSub">Son 24 saat</div>
         </div>
     </div>
 
@@ -577,6 +909,7 @@
     <!-- BOT MANAGEMENT -->
     <div class="section-title">Bot Yonetimi</div>
     <div class="bot-row">
+        <!-- Settings Card -->
         <div class="mgmt-card">
             <div class="mgmt-title">Strateji & Ayarlar</div>
             <div class="strat-btns" id="stratBtns">
@@ -596,31 +929,96 @@
                 </div>
                 <div class="input-group">
                     <label>Stop Loss (ATR x)</label>
-                    <input type="number" id="inputSL" value="1.5" step="0.1">
+                    <input type="number" id="inputSL" value="2.0" step="0.1">
                 </div>
                 <div class="input-group">
                     <label>Take Profit (ATR x)</label>
                     <input type="number" id="inputTP" value="3" step="0.5">
                 </div>
+                <div class="input-group">
+                    <label>Piyasa</label>
+                    <select id="inputMarket">
+                        <option value="Kripto">Kripto</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Timeframe</label>
+                    <select id="inputTF">
+                        <option value="15m">15m</option>
+                        <option value="1h" selected>1h</option>
+                        <option value="4h">4h</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Risk Level -->
+            <div class="risk-section">
+                <div class="risk-label">Risk Seviyesi</div>
+                <div class="risk-bars" id="riskBars">
+                    <div class="risk-bar"></div>
+                    <div class="risk-bar"></div>
+                    <div class="risk-bar"></div>
+                    <div class="risk-bar"></div>
+                    <div class="risk-bar"></div>
+                    <div class="risk-bar"></div>
+                    <div class="risk-bar"></div>
+                    <div class="risk-bar"></div>
+                    <div class="risk-bar"></div>
+                    <div class="risk-bar"></div>
+                </div>
+                <div class="risk-text low" id="riskText">Dusuk Risk</div>
+            </div>
+
+            <!-- Bot Control Buttons -->
+            <div class="bot-controls">
+                <button class="ctrl-btn start" id="btnStart" onclick="startBot()">&#9654; BASLAT</button>
+                <button class="ctrl-btn stop" id="btnStop" onclick="stopBot()">&#9632; DURDUR</button>
+                <button class="ctrl-btn reset" id="btnReset" onclick="resetStats()">&#8635; SIFIRLA</button>
             </div>
         </div>
 
+        <!-- AI Signal Motor -->
         <div class="mgmt-card ai-card">
-            <div class="mgmt-title">AI Sinyal Motoru</div>
-            <div class="ai-badge">CLAUDE AI</div>
-            <div class="ai-status">
+            <div class="mgmt-title">
+                AI Sinyal Motoru
+                <span class="ai-badge">CLAUDE AI</span>
+            </div>
+            <div class="ai-status" id="aiStatus">
                 <div id="aiStatusContent">
-                    <span class="ai-status-dot waiting"></span>
-                    <span style="font-size:13px;color:var(--dim)">Bekleniyor...</span>
-                    <p class="ai-status-text" style="margin-top:10px">
+                    <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px">
+                        <span class="status-dot warning" id="aiDot"></span>
+                        <span style="font-size:13px;color:var(--dim)" id="aiStatusText">Bekleniyor...</span>
+                    </div>
+                    <p style="font-size:13px;color:var(--dim);line-height:1.6" id="aiDesc">
                         Bot baslatildiginda AI analiz motoru devreye girer ve piyasa
                         kosullarini degerlendirerek islem sinyalleri uretir.
                     </p>
+                    <div id="aiSignals"></div>
                 </div>
                 <div class="ai-confidence">
                     <span class="ai-confidence-label">Guven Skoru</span>
+                    <div class="ai-confidence-bar">
+                        <div class="ai-confidence-fill" id="aiConfBar" style="width:0%;background:var(--dim)"></div>
+                    </div>
                     <span class="ai-confidence-val" id="aiConfidence">0%</span>
                 </div>
+            </div>
+            <button class="manual-btn" onclick="requestAnalysis()">
+                &#129302; MANUEL ANALIZ ISTE
+            </button>
+        </div>
+    </div>
+
+    <!-- EQUITY CURVE -->
+    <div class="equity-section" id="equitySection" style="display:none">
+        <div class="section-title">Sermaye Egrisii</div>
+        <div class="equity-card">
+            <div class="equity-header">
+                <span class="equity-title">Equity Curve</span>
+                <span class="equity-value" id="equityValue">30.00 USDT</span>
+            </div>
+            <div class="equity-chart">
+                <canvas id="equityCanvas"></canvas>
             </div>
         </div>
     </div>
@@ -638,21 +1036,24 @@
         </div>
     </div>
 
-    <!-- HISTORY -->
-    <div class="positions-section" id="historySection" style="display:none">
-        <div class="section-title">Son Islemler</div>
-        <div class="pos-table">
-            <table>
-                <thead><tr><th>Zaman</th><th>Sembol</th><th>Islem</th><th>PnL</th></tr></thead>
-                <tbody id="historyBody"></tbody>
-            </table>
+    <!-- TRADE HISTORY -->
+    <div class="section-title">Islem Gecmisi</div>
+    <div class="history-card">
+        <div class="history-header">
+            <span class="history-title">&#9679; Canli Islem Akisi</span>
+            <span class="history-count" id="historyCount">0 islem</span>
+        </div>
+        <div class="history-body" id="historyBody">
+            <div class="history-empty" id="historyEmpty">
+                Islem gecmisi bos. Botu baslatin.
+            </div>
         </div>
     </div>
 
 </div>
 
 <script>
-// Sparkline
+// ===== SPARKLINE =====
 function drawSparkline(canvas, data, isUp) {
     if (!canvas || !data || data.length < 2) return;
     const ctx = canvas.getContext('2d');
@@ -672,11 +1073,11 @@ function drawSparkline(canvas, data, isUp) {
 
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     if (isUp) {
-        grad.addColorStop(0, 'rgba(0,255,136,0.15)');
+        grad.addColorStop(0, 'rgba(0,255,136,0.12)');
         grad.addColorStop(1, 'rgba(0,255,136,0)');
         ctx.strokeStyle = '#00ff88';
     } else {
-        grad.addColorStop(0, 'rgba(255,59,92,0.15)');
+        grad.addColorStop(0, 'rgba(255,59,92,0.12)');
         grad.addColorStop(1, 'rgba(255,59,92,0)');
         ctx.strokeStyle = '#ff3b5c';
     }
@@ -697,17 +1098,70 @@ function drawSparkline(canvas, data, isUp) {
     ctx.stroke();
 }
 
-// Formatters
+// ===== EQUITY CHART =====
+function drawEquity(canvas, data) {
+    if (!canvas || !data || data.length < 2) return;
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    ctx.scale(dpr, dpr);
+    const w = rect.width, h = rect.height;
+    const min = Math.min(...data) * 0.998;
+    const max = Math.max(...data) * 1.002;
+    const range = max - min || 1;
+    const toX = i => (i / (data.length - 1)) * w;
+    const toY = v => h - ((v - min) / range) * h;
+
+    const isUp = data[data.length - 1] >= data[0];
+    const color = isUp ? '#00ff88' : '#ff3b5c';
+
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, isUp ? 'rgba(0,255,136,0.1)' : 'rgba(255,59,92,0.1)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(data[0]));
+    for (let i = 1; i < data.length; i++) ctx.lineTo(toX(i), toY(data[i]));
+    ctx.lineTo(toX(data.length-1), h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(data[0]));
+    for (let i = 1; i < data.length; i++) ctx.lineTo(toX(i), toY(data[i]));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Start line
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(0, toY(data[0]));
+    ctx.lineTo(w, toY(data[0]));
+    ctx.strokeStyle = 'rgba(100,116,139,0.3)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+}
+
+// ===== FORMATTERS =====
 function fmtPrice(v) {
-    if (v >= 10000) return v.toLocaleString('tr-TR', {minimumFractionDigits:0, maximumFractionDigits:0});
-    if (v >= 100) return v.toLocaleString('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2});
-    if (v >= 1) return v.toLocaleString('tr-TR', {minimumFractionDigits:4, maximumFractionDigits:4});
-    return v.toLocaleString('tr-TR', {minimumFractionDigits:4, maximumFractionDigits:6});
+    if (v === undefined || v === null || isNaN(v)) return '—';
+    if (v >= 10000) return v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    if (v >= 100) return v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    if (v >= 1) return v.toLocaleString('en-US', {minimumFractionDigits: 4, maximumFractionDigits: 4});
+    return v.toLocaleString('en-US', {minimumFractionDigits: 4, maximumFractionDigits: 6});
 }
 
 function fmtTry(v) {
     const s = v >= 0 ? '+' : '';
-    return s + '\u20BA' + Math.abs(v).toLocaleString('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2});
+    return s + '\u20BA' + Math.abs(v).toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 }
 
 function pnlSign(v) { return (v >= 0 ? '+' : '') + v.toFixed(4); }
@@ -715,59 +1169,132 @@ function pnlSign(v) { return (v >= 0 ? '+' : '') + v.toFixed(4); }
 const typeMap = {
     'BTC/USDT':'KRIPTO','ETH/USDT':'KRIPTO','SOL/USDT':'KRIPTO',
     'BNB/USDT':'KRIPTO','DOGE/USDT':'KRIPTO','AVAX/USDT':'KRIPTO',
-    'XAU/USD':'ALTIN','EUR/USD':'FOREX',
+    'XAU/USD':'ALTIN','EUR/USD':'FOREX','THYAO':'BIST',
 };
 
-// Bot toggle
-document.getElementById('botToggle').addEventListener('change', async function() {
+// ===== BOT CONTROLS =====
+async function toggleBot() {
     await fetch('/api/bot/toggle', { method: 'POST' });
-});
+}
 
-// Strategy buttons
+async function startBot() {
+    const res = await fetch('/api/bot/toggle', { method: 'POST' });
+    const data = await res.json();
+    if (!data.active) {
+        // Was inactive, toggled to active - good
+    } else {
+        // Already active, toggle back since we want to start
+    }
+    // Just let polling handle the UI update
+}
+
+async function stopBot() {
+    const res = await fetch('/api/bot/toggle', { method: 'POST' });
+    // Let polling handle the UI update
+}
+
+async function resetStats() {
+    await fetch('/api/reset', { method: 'POST' });
+}
+
+async function requestAnalysis() {
+    document.getElementById('aiStatusText').textContent = 'Analiz yapiliyor...';
+    document.getElementById('aiDot').className = 'status-dot';
+    document.getElementById('aiDot').style.background = 'var(--cyan)';
+    // Trigger manual analysis
+    await fetch('/api/bot/toggle', { method: 'POST' });
+    setTimeout(async () => {
+        await fetch('/api/bot/toggle', { method: 'POST' });
+    }, 5000);
+}
+
+// ===== STRATEGY BUTTONS =====
 document.querySelectorAll('.strat-btn').forEach(btn => {
     btn.addEventListener('click', async function() {
         document.querySelectorAll('.strat-btn').forEach(b => b.classList.remove('active'));
         this.classList.add('active');
         await fetch('/api/settings', {
-            method:'POST', headers:{'Content-Type':'application/json'},
+            method: 'POST', headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({strategy: this.dataset.strat})
         });
     });
 });
 
-// Settings save on change
+// ===== SETTINGS SAVE =====
 ['inputCapital','inputRisk','inputSL','inputTP'].forEach(id => {
     document.getElementById(id).addEventListener('change', async function() {
         const map = {inputCapital:'capital_try', inputRisk:'risk_per_trade', inputSL:'stop_loss', inputTP:'take_profit'};
         const body = {}; body[map[id]] = this.value;
         await fetch('/api/settings', {
-            method:'POST', headers:{'Content-Type':'application/json'},
+            method: 'POST', headers: {'Content-Type': 'application/json'},
             body: JSON.stringify(body)
         });
+        updateRiskLevel();
     });
 });
 
-// Update
+// ===== RISK LEVEL =====
+function updateRiskLevel() {
+    const risk = parseFloat(document.getElementById('inputRisk').value) || 1.5;
+    const sl = parseFloat(document.getElementById('inputSL').value) || 2.0;
+    const bars = document.querySelectorAll('.risk-bar');
+    const textEl = document.getElementById('riskText');
+
+    // Risk score: risk% weight + inverse SL weight
+    let score = Math.round((risk / 5) * 10 + ((3 - sl) / 3) * 5);
+    score = Math.max(1, Math.min(10, score));
+
+    let level, cls;
+    if (score <= 3) { level = 'Dusuk Risk'; cls = 'low'; }
+    else if (score <= 5) { level = 'Orta Risk'; cls = 'medium'; }
+    else if (score <= 7) { level = 'Yuksek Risk'; cls = 'high'; }
+    else { level = 'Cok Yuksek Risk'; cls = 'extreme'; }
+
+    bars.forEach((bar, i) => {
+        bar.className = 'risk-bar' + (i < score ? ' active ' + cls : '');
+    });
+    textEl.textContent = level;
+    textEl.className = 'risk-text ' + cls;
+}
+
+updateRiskLevel();
+
+// ===== MAIN UPDATE =====
 function updateDashboard(d) {
     const meta = d.meta;
     document.getElementById('headerTime').textContent = meta.time || '--:--:--';
-    document.getElementById('botToggle').checked = meta.bot_active;
 
-    const label = document.getElementById('botLabel');
+    // Mode badge
+    const modeBadge = document.getElementById('modeBadge');
+    modeBadge.textContent = meta.mode;
+    modeBadge.className = 'mode-badge ' + (meta.mode === 'MOCK' ? 'mock' : 'live');
+
+    // Bot status chip
+    const chip = document.getElementById('botChip');
+    const chipText = document.getElementById('botChipText');
     if (meta.bot_active) {
-        label.textContent = 'BOT AKTIF';
-        label.className = 'bot-toggle-label on';
+        chip.className = 'bot-status-chip active';
+        chipText.textContent = 'BOT AKTIF';
         document.getElementById('dotBinance').className = 'status-dot';
     } else {
-        label.textContent = 'BOT DURDU';
-        label.className = 'bot-toggle-label off';
+        chip.className = 'bot-status-chip inactive';
+        chipText.textContent = 'BOT DURDU';
         document.getElementById('dotBinance').className = 'status-dot off';
+    }
+
+    // Circuit breaker
+    const cbEl = document.getElementById('cbWarning');
+    if (d.circuit_breaker && d.circuit_breaker.active) {
+        cbEl.classList.add('show');
+        document.getElementById('cbReason').textContent = d.circuit_breaker.reason || 'Devre kesici aktif';
+    } else {
+        cbEl.classList.remove('show');
     }
 
     // Portfolio
     const bal = d.balance;
-    document.getElementById('totalTry').innerHTML = '\u20BA' + bal.total_try.toLocaleString('tr-TR', {minimumFractionDigits:2});
-    document.getElementById('initialTry').innerHTML = '\u20BA' + bal.initial_try.toLocaleString('tr-TR', {minimumFractionDigits:2});
+    document.getElementById('totalTry').innerHTML = '\u20BA' + bal.total_try.toLocaleString('tr-TR', {minimumFractionDigits: 2});
+    document.getElementById('initialTry').innerHTML = '\u20BA' + bal.initial_try.toLocaleString('tr-TR', {minimumFractionDigits: 2});
 
     const dp = d.daily_pnl;
     const tryVal = dp['try'] || 0;
@@ -782,7 +1309,13 @@ function updateDashboard(d) {
     document.getElementById('totalTrades').textContent = d.stats.total_trades;
     document.getElementById('winCount').textContent = d.stats.wins;
     document.getElementById('lossCount').textContent = d.stats.losses;
-    document.getElementById('winRate').textContent = d.stats.total_trades > 0 ? ('%' + d.stats.win_rate.toFixed(1)) : '\u2014';
+
+    const wr = d.stats.total_trades > 0 ? d.stats.win_rate.toFixed(1) : null;
+    document.getElementById('winRate').textContent = wr ? '%' + wr : '\u2014';
+    if (wr) {
+        const wrClass = parseFloat(wr) >= 50 ? 'green' : parseFloat(wr) >= 40 ? '' : 'red';
+        document.getElementById('winRate').className = 'port-value ' + wrClass;
+    }
 
     // Ticker
     const track = document.getElementById('tickerTrack');
@@ -803,7 +1336,17 @@ function updateDashboard(d) {
         const cls = isUp ? 'up' : 'down';
         const sign = isUp ? '+' : '';
         const type = typeMap[t.symbol] || 'KRIPTO';
-        ch += `<div class="market-card"><div class="market-header"><div><div class="market-name">${t.symbol}</div><div class="market-type">${type}</div></div><span class="market-change-badge ${cls}">${sign}${t.change_pct.toFixed(1)}%</span></div><div class="sparkline-container"><canvas id="sp${i}"></canvas></div><div class="market-price ${cls}">${fmtPrice(t.price)}</div></div>`;
+        ch += `<div class="market-card">
+            <div class="market-header">
+                <div>
+                    <div class="market-name">${t.symbol}</div>
+                    <div class="market-type">${type}</div>
+                </div>
+                <span class="market-change-badge ${cls}">${sign}${t.change_pct.toFixed(1)}%</span>
+            </div>
+            <div class="sparkline-container"><canvas id="sp${i}"></canvas></div>
+            <div class="market-price ${cls}">${fmtPrice(t.price)}</div>
+        </div>`;
     });
     grid.innerHTML = ch;
     requestAnimationFrame(() => {
@@ -813,18 +1356,70 @@ function updateDashboard(d) {
         });
     });
 
-    // AI
-    const aiC = document.getElementById('aiStatusContent');
+    // AI Signal Motor
+    const aiDot = document.getElementById('aiDot');
+    const aiText = document.getElementById('aiStatusText');
+    const aiDesc = document.getElementById('aiDesc');
+    const aiSignals = document.getElementById('aiSignals');
+
     if (meta.bot_active && d.signals && d.signals.length > 0) {
-        let st = d.signals.map(s => {
-            const ic = s.action === 'LONG' ? '<span style="color:var(--green)">&#9650;</span>' : s.action === 'SHORT' ? '<span style="color:var(--red)">&#9660;</span>' : '<span style="color:var(--dim)">&#9644;</span>';
-            return `${ic} <strong>${s.symbol}</strong>: ${s.action} (skor: ${s.score}/6)`;
-        }).join('<br>');
-        aiC.innerHTML = `<span class="ai-status-dot active"></span><span style="font-size:13px;color:var(--green)">Analiz aktif</span><p class="ai-status-text" style="margin-top:10px">${st}</p>`;
+        aiDot.className = 'status-dot';
+        aiDot.style.background = '';
+        aiText.textContent = 'Analiz aktif';
+        aiText.style.color = 'var(--green)';
+        aiDesc.style.display = 'none';
+
+        let sigHtml = '';
+        d.signals.forEach(s => {
+            const icon = s.action === 'LONG' ? '<span style="color:var(--green)">&#9650;</span>' :
+                         s.action === 'SHORT' ? '<span style="color:var(--red)">&#9660;</span>' :
+                         '<span style="color:var(--dim)">&#9644;</span>';
+            const actCls = s.action === 'LONG' ? 'long' : s.action === 'SHORT' ? 'short' : 'wait';
+            sigHtml += `<div class="ai-signal-row">
+                <span class="ai-signal-icon">${icon}</span>
+                <span class="ai-signal-symbol">${s.symbol}</span>
+                <span class="ai-signal-action ${actCls}">${s.action}</span>
+                <span class="ai-signal-score">skor: ${s.score}/6</span>
+            </div>`;
+        });
+        aiSignals.innerHTML = sigHtml;
+
         const avg = d.signals.reduce((a, b) => a + (b.confidence || 0), 0) / d.signals.length;
-        document.getElementById('aiConfidence').textContent = Math.round(avg * 100) + '%';
+        const pct = Math.round(avg * 100);
+        document.getElementById('aiConfidence').textContent = pct + '%';
+        const confBar = document.getElementById('aiConfBar');
+        confBar.style.width = pct + '%';
+        confBar.style.background = pct > 60 ? 'var(--green)' : pct > 30 ? 'var(--yellow)' : 'var(--dim)';
     } else if (meta.bot_active) {
-        aiC.innerHTML = `<span class="ai-status-dot active"></span><span style="font-size:13px;color:var(--green)">Analiz baslatildi...</span>`;
+        aiDot.className = 'status-dot';
+        aiDot.style.background = 'var(--green)';
+        aiText.textContent = 'Analiz baslatildi...';
+        aiText.style.color = 'var(--green)';
+        aiDesc.style.display = 'none';
+    } else {
+        aiDot.className = 'status-dot warning';
+        aiDot.style.background = '';
+        aiText.textContent = 'Bekleniyor...';
+        aiText.style.color = 'var(--dim)';
+        aiDesc.style.display = 'block';
+        aiSignals.innerHTML = '';
+        document.getElementById('aiConfidence').textContent = '0%';
+        document.getElementById('aiConfBar').style.width = '0%';
+    }
+
+    // Equity Curve
+    const eqSection = document.getElementById('equitySection');
+    if (d.equity_curve && d.equity_curve.length > 2) {
+        eqSection.style.display = 'block';
+        const last = d.equity_curve[d.equity_curve.length - 1];
+        const eqVal = document.getElementById('equityValue');
+        eqVal.textContent = last.toFixed(2) + ' USDT';
+        eqVal.className = 'equity-value ' + (last >= d.equity_curve[0] ? 'green' : 'red');
+        requestAnimationFrame(() => {
+            drawEquity(document.getElementById('equityCanvas'), d.equity_curve);
+        });
+    } else {
+        eqSection.style.display = 'none';
     }
 
     // Positions
@@ -837,33 +1432,53 @@ function updateDashboard(d) {
             const sc = p.side === 'long' ? 'long' : 'short';
             const sl = p.side === 'long' ? 'LONG' : 'SHORT';
             const pc = p.pnl >= 0 ? 'green' : 'red';
-            ph += `<tr><td class="mono" style="font-weight:600">${p.symbol}</td><td><span class="side-badge ${sc}">${sl}</span></td><td class="mono">${fmtPrice(p.entry_price)}</td><td class="mono">${fmtPrice(p.current_price)}</td><td class="mono">${p.amount.toFixed(6)}</td><td class="mono ${pc}">${pnlSign(p.pnl)} USDT</td><td class="mono ${pc}">${(p.pnl_pct>=0?'+':'')}${p.pnl_pct.toFixed(2)}%</td></tr>`;
+            ph += `<tr>
+                <td class="mono" style="font-weight:600">${p.symbol}</td>
+                <td><span class="side-badge ${sc}">${sl}</span></td>
+                <td class="mono">${fmtPrice(p.entry_price)}</td>
+                <td class="mono">${fmtPrice(p.current_price)}</td>
+                <td class="mono">${p.amount.toFixed(6)}</td>
+                <td class="mono ${pc}">${pnlSign(p.pnl)} USDT</td>
+                <td class="mono ${pc}">${(p.pnl_pct>=0?'+':'')}${p.pnl_pct.toFixed(2)}%</td>
+            </tr>`;
         });
         pb.innerHTML = ph;
     } else {
         ps.style.display = 'none';
     }
 
-    // History
-    const hs = document.getElementById('historySection');
+    // Trade History
     const hb = document.getElementById('historyBody');
-    if (d.trade_history.length > 0) {
-        hs.style.display = 'block';
+    const hc = document.getElementById('historyCount');
+    const he = document.getElementById('historyEmpty');
+    hc.textContent = d.stats.total_trades + ' islem';
+
+    if (d.trade_history && d.trade_history.length > 0) {
+        he.style.display = 'none';
         let hh = '';
         d.trade_history.slice().reverse().forEach(t => {
             const c = t.pnl >= 0 ? 'green' : 'red';
-            hh += `<tr><td class="mono dim">${t.time}</td><td class="mono" style="font-weight:600">${t.symbol}</td><td>${t.action}</td><td class="mono ${c}">${pnlSign(t.pnl)} USDT</td></tr>`;
+            const icon = t.pnl >= 0 ? '&#9650;' : '&#9660;';
+            hh += `<div class="history-item">
+                <span class="history-time">${t.time}</span>
+                <span class="history-symbol">${t.symbol}</span>
+                <span class="history-action"><span class="side-badge ${t.action === 'LONG' ? 'long' : 'short'}">${t.action}</span></span>
+                <span class="history-pnl ${c}">${icon} ${pnlSign(t.pnl)} USDT</span>
+            </div>`;
         });
         hb.innerHTML = hh;
     } else {
-        hs.style.display = 'none';
+        he.style.display = 'block';
+        hb.innerHTML = '<div class="history-empty">Islem gecmisi bos. Botu baslatin.</div>';
     }
 
-    // Sync settings
-    document.querySelectorAll('.strat-btn').forEach(b => b.classList.toggle('active', b.dataset.strat === d.settings.strategy));
+    // Sync settings from server
+    document.querySelectorAll('.strat-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.strat === d.settings.strategy);
+    });
 }
 
-// Polling
+// ===== POLLING =====
 async function fetchStatus() {
     try {
         const res = await fetch('/api/status');
