@@ -43,16 +43,21 @@ class Backtester:
         if min_len < 100:
             return {"error": "Yetersiz veri", "min_bars": min_len}
 
-        lookback = 60  # İndikatör hesabı için gerekli minimum mum
+        lookback_1h = 60   # 1h icin lookback
+        lookback_4h = 60   # 4h icin lookback
+        lookback_15m = 60  # 15m icin lookback
 
-        # 1h verisi üzerinden iterasyon (ana timeframe)
-        for i in range(lookback, len(df_1h)):
-            # Window'lar
-            w_4h = df_4h.iloc[max(0, i//4 - lookback):i//4 + 1].copy()
-            w_1h = df_1h.iloc[i - lookback:i + 1].copy()
-            w_15m = df_15m.iloc[max(0, i*4 - lookback*4):i*4 + 1].copy()
+        # 1h verisi uzerinden iterasyon (ana timeframe)
+        # Timestamp-bazli window: gercek veriyle uyumlu
+        for i in range(lookback_1h, len(df_1h)):
+            current_ts = df_1h.index[i]
 
-            if len(w_4h) < 50 or len(w_1h) < 50 or len(w_15m) < 50:
+            # Timestamp-bazli window'lar (index-bazli degil)
+            w_1h = df_1h.iloc[i - lookback_1h:i + 1].copy()
+            w_4h = df_4h[df_4h.index <= current_ts].tail(lookback_4h).copy()
+            w_15m = df_15m[df_15m.index <= current_ts].tail(lookback_15m).copy()
+
+            if len(w_4h) < 50 or len(w_1h) < 50 or len(w_15m) < 20:
                 equity_curve.append(capital)
                 continue
 
@@ -119,52 +124,69 @@ class Backtester:
 
     def _check_position(self, pos: dict, price: float,
                         capital: float) -> tuple:
-        """Pozisyon kontrolü: SL/TP hit mi?"""
+        """Pozisyon kontrolü: SL/TP hit mi? Tum partial PnL'ler trade kaydina dahil."""
         direction = pos["direction"]
         entry = pos["entry"]
         sl = pos["stop_loss"]
         size = pos["size"]
+        # Birikimli partial PnL takibi
+        if "partial_pnl" not in pos:
+            pos["partial_pnl"] = 0.0
+            pos["original_size"] = size
 
         # Stop loss
-        if direction == "LONG" and price <= sl:
-            pnl = (sl - entry) * size * config.LEVERAGE
-            return capital + pnl, {"entry": entry, "exit": sl, "pnl": pnl,
-                                    "direction": direction, "reason": "STOP_LOSS"}
-        if direction == "SHORT" and price >= sl:
-            pnl = (entry - sl) * size * config.LEVERAGE
-            return capital + pnl, {"entry": entry, "exit": sl, "pnl": pnl,
-                                    "direction": direction, "reason": "STOP_LOSS"}
+        sl_hit_long = direction == "LONG" and price <= sl
+        sl_hit_short = direction == "SHORT" and price >= sl
+        if sl_hit_long or sl_hit_short:
+            if direction == "LONG":
+                pnl = (sl - entry) * size * config.LEVERAGE
+            else:
+                pnl = (entry - sl) * size * config.LEVERAGE
+            total_pnl = pos["partial_pnl"] + pnl
+            reason = "STOP_LOSS"
+            if pos.get("tp1_hit"):
+                reason = "SL_AFTER_TP1"  # Break-even veya trailing
+            if pos.get("tp2_hit"):
+                reason = "SL_AFTER_TP2"
+            return capital + pnl, {
+                "entry": entry, "exit": price, "pnl": total_pnl,
+                "direction": direction, "reason": reason}
 
-        # TP1
-        if not pos["tp1_hit"]:
+        # TP1: %50 kapat
+        if not pos.get("tp1_hit"):
             hit = (direction == "LONG" and price >= pos["tp1"]) or \
                   (direction == "SHORT" and price <= pos["tp1"])
             if hit:
-                pnl_partial = abs(pos["tp1"] - entry) * size * 0.5 * config.LEVERAGE
+                close_size = size * 0.5
+                pnl_partial = abs(pos["tp1"] - entry) * close_size * config.LEVERAGE
                 capital += pnl_partial
+                pos["partial_pnl"] += pnl_partial
                 pos["tp1_hit"] = True
                 pos["stop_loss"] = entry  # Break-even
-                pos["size"] *= 0.5
+                pos["size"] = size - close_size
 
-        # TP2
-        if pos["tp1_hit"] and not pos["tp2_hit"]:
+        # TP2: kalan %60'ini kapat (orijinalin %30'u)
+        if pos.get("tp1_hit") and not pos.get("tp2_hit"):
             hit = (direction == "LONG" and price >= pos["tp2"]) or \
                   (direction == "SHORT" and price <= pos["tp2"])
             if hit:
-                pnl_partial = abs(pos["tp2"] - entry) * size * 0.6 * config.LEVERAGE
+                close_size = pos["size"] * 0.6
+                pnl_partial = abs(pos["tp2"] - entry) * close_size * config.LEVERAGE
                 capital += pnl_partial
+                pos["partial_pnl"] += pnl_partial
                 pos["tp2_hit"] = True
-                pos["size"] *= 0.4
+                pos["size"] -= close_size
 
-        # TP3
-        if pos["tp2_hit"]:
+        # TP3: kalanin tamami
+        if pos.get("tp2_hit"):
             hit = (direction == "LONG" and price >= pos["tp3"]) or \
                   (direction == "SHORT" and price <= pos["tp3"])
             if hit:
                 pnl_partial = abs(pos["tp3"] - entry) * pos["size"] * config.LEVERAGE
+                total_pnl = pos["partial_pnl"] + pnl_partial
                 return capital + pnl_partial, {
-                    "entry": entry, "exit": pos["tp3"], "pnl": pnl_partial,
-                    "direction": direction, "reason": "TP3"}
+                    "entry": entry, "exit": pos["tp3"], "pnl": total_pnl,
+                    "direction": direction, "reason": "TP3_FULL"}
 
         return capital, None
 

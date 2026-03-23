@@ -70,8 +70,8 @@ RSI_OVERSOLD = 30
 
 # ATR
 ATR_PERIOD = 14
-ATR_STOP_MULTIPLIER = 1.5
-ATR_TP_MULTIPLIER = 3.0
+ATR_STOP_MULTIPLIER = 2.0    # Optimizer sonucu: 2.0 en iyi (BTC 5.5 ay backtest)
+ATR_TP_MULTIPLIER = 3.0      # TP1=1R, TP2=2R, TP3=3R (degismiyor)
 
 # MACD
 MACD_FAST = 12
