@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APEX.TRADER</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+        :root {
+            --bg: #080b12;
+            --bg2: #0d1119;
+            --card: #111827;
+            --card-hover: #1a2235;
+            --border: #1e2a3a;
+            --text: #e2e8f0;
+            --dim: #64748b;
+            --green: #00ff88;
+            --green-dim: #00cc6a;
+            --red: #ff3b5c;
+            --red-dim: #cc2f4a;
+            --blue: #3b82f6;
+            --purple: #8b5cf6;
+            --yellow: #fbbf24;
+            --cyan: #22d3ee;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* HEADER */
+        .header {
+            background: var(--bg2);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-center {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .market-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--dim);
+        }
+
+        .status-dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 6px var(--green);
+        }
+
+        .status-dot.off { background: var(--dim); box-shadow: none; }
+
+        .header-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--dim);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .bot-toggle-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .bot-toggle-label.on { color: var(--green); }
+        .bot-toggle-label.off { color: var(--red); }
+
+        .toggle {
+            position: relative;
+            width: 48px; height: 26px;
+            cursor: pointer;
+        }
+
+        .toggle input { display: none; }
+
+        .toggle-slider {
+            position: absolute;
+            inset: 0;
+            background: #374151;
+            border-radius: 13px;
+            transition: 0.3s;
+        }
+
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            width: 20px; height: 20px;
+            left: 3px; top: 3px;
+            background: #fff;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+
+        .toggle input:checked + .toggle-slider {
+            background: var(--green);
+            box-shadow: 0 0 12px rgba(0, 255, 136, 0.3);
+        }
+
+        .toggle input:checked + .toggle-slider::before {
+            transform: translateX(22px);
+        }
+
+        /* TICKER BAR */
+        .ticker-bar {
+            background: var(--bg2);
+            border-bottom: 1px solid var(--border);
+            height: 36px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .ticker-track {
+            display: flex;
+            align-items: center;
+            height: 100%;
+            animation: scroll 30s linear infinite;
+            width: max-content;
+        }
+
+        .ticker-track:hover { animation-play-state: paused; }
+
+        @keyframes scroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .ticker-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 24px;
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+            border-right: 1px solid var(--border);
+        }
+
+        .ticker-symbol { color: var(--text); font-weight: 600; }
+        .ticker-price { color: var(--dim); font-family: 'JetBrains Mono', monospace; }
+        .ticker-change { font-weight: 600; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+        .ticker-change.up { color: var(--green); }
+        .ticker-change.down { color: var(--red); }
+
+        /* MAIN */
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 20px 24px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--dim);
+            margin-bottom: 12px;
+            padding-left: 2px;
+        }
+
+        /* PORTFOLIO */
+        .portfolio-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .port-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .port-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--dim);
+            margin-bottom: 8px;
+        }
+
+        .port-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 28px;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+
+        .port-sub {
+            font-size: 12px;
+            color: var(--dim);
+            margin-top: 6px;
+        }
+
+        .port-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+            margin-top: 4px;
+        }
+
+        .port-badge.up { background: rgba(0, 255, 136, 0.1); color: var(--green); }
+        .port-badge.down { background: rgba(255, 59, 92, 0.1); color: var(--red); }
+
+        /* MARKET CARDS */
+        .market-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .market-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            transition: border-color 0.2s;
+        }
+
+        .market-card:hover { border-color: #2d3a4f; }
+
+        .market-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .market-name {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .market-type {
+            font-size: 10px;
+            color: var(--dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .market-change-badge {
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .market-change-badge.up { background: rgba(0, 255, 136, 0.12); color: var(--green); }
+        .market-change-badge.down { background: rgba(255, 59, 92, 0.12); color: var(--red); }
+
+        .sparkline-container {
+            height: 48px;
+            margin: 8px 0;
+        }
+
+        .sparkline-container canvas { width: 100%; height: 100%; }
+
+        .market-price {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .market-price.up { color: var(--green); }
+        .market-price.down { color: var(--red); }
+
+        /* BOT MANAGEMENT */
+        .bot-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .mgmt-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .mgmt-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+        }
+
+        .strat-btns {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .strat-btn {
+            padding: 7px 18px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--dim);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .strat-btn:hover { border-color: var(--purple); color: var(--text); }
+
+        .strat-btn.active {
+            background: var(--purple);
+            border-color: var(--purple);
+            color: #fff;
+            box-shadow: 0 0 12px rgba(139, 92, 246, 0.3);
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 11px;
+            color: var(--dim);
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus { border-color: var(--purple); }
+
+        /* AI Signal Motor */
+        .ai-card { position: relative; overflow: hidden; }
+
+        .ai-badge {
+            position: absolute;
+            top: 16px; right: 16px;
+            padding: 4px 12px;
+            background: linear-gradient(135deg, var(--purple), #6366f1);
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 0.5px;
+        }
+
+        .ai-status {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 8px;
+            min-height: 120px;
+        }
+
+        .ai-status-dot {
+            display: inline-block;
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .ai-status-dot.waiting { background: var(--yellow); }
+        .ai-status-dot.active { background: var(--green); animation: pulse 2s infinite; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .ai-status-text {
+            font-size: 13px;
+            color: var(--dim);
+            line-height: 1.6;
+        }
+
+        .ai-confidence {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+        }
+
+        .ai-confidence-label { color: var(--dim); }
+        .ai-confidence-val { font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+
+        /* TABLES */
+        .positions-section { margin-bottom: 24px; }
+
+        .pos-table {
+            width: 100%;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .pos-table table { width: 100%; border-collapse: collapse; }
+
+        .pos-table th {
+            text-align: left;
+            padding: 12px 16px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--dim);
+            background: var(--bg2);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .pos-table td {
+            padding: 12px 16px;
+            font-size: 13px;
+            border-bottom: 1px solid rgba(30, 42, 58, 0.5);
+        }
+
+        .pos-table tr:last-child td { border-bottom: none; }
+
+        .side-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .side-badge.long { background: rgba(0, 255, 136, 0.12); color: var(--green); }
+        .side-badge.short { background: rgba(255, 59, 92, 0.12); color: var(--red); }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .green { color: var(--green); }
+        .red { color: var(--red); }
+        .dim { color: var(--dim); }
+
+        @media (max-width: 1024px) {
+            .portfolio-row { grid-template-columns: repeat(2, 1fr); }
+            .market-grid { grid-template-columns: repeat(2, 1fr); }
+            .bot-row { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 640px) {
+            .portfolio-row { grid-template-columns: 1fr; }
+            .market-grid { grid-template-columns: 1fr; }
+            .header-center { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <div class="logo">APEX.TRADER</div>
+    <div class="header-center">
+        <div class="market-status"><span class="status-dot" id="dotBinance"></span> BINANCE</div>
+        <div class="market-status"><span class="status-dot off"></span> BIST</div>
+        <div class="market-status"><span class="status-dot off"></span> FOREX</div>
+        <div class="header-time">
+            <span class="status-dot" id="dotConnection"></span>
+            <span id="headerTime">--:--:--</span>
+        </div>
+    </div>
+    <div class="header-right">
+        <span class="bot-toggle-label off" id="botLabel">BOT DURDU</span>
+        <label class="toggle">
+            <input type="checkbox" id="botToggle">
+            <span class="toggle-slider"></span>
+        </label>
+    </div>
+</div>
+
+<!-- TICKER -->
+<div class="ticker-bar">
+    <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+<div class="container">
+
+    <!-- PORTFOLIO -->
+    <div class="section-title">Portfoy Ozeti</div>
+    <div class="portfolio-row">
+        <div class="port-card">
+            <div class="port-label">Toplam Varlik</div>
+            <div class="port-value" id="totalTry">&#8378;1,000.00</div>
+            <div class="port-sub">Baslangic: <span id="initialTry">&#8378;1,000.00</span></div>
+        </div>
+        <div class="port-card">
+            <div class="port-label">Gunluk PNL</div>
+            <div class="port-value green" id="dailyPnl">+&#8378;0.00</div>
+            <div id="dailyBadge" class="port-badge up">+0.00%</div>
+        </div>
+        <div class="port-card">
+            <div class="port-label">Toplam Islem</div>
+            <div class="port-value" id="totalTrades">0</div>
+            <div class="port-sub">Kazanan: <span class="green" id="winCount">0</span> / Kaybeden: <span class="red" id="lossCount">0</span></div>
+        </div>
+        <div class="port-card">
+            <div class="port-label">Win Rate</div>
+            <div class="port-value" id="winRate">&mdash;</div>
+            <div class="port-sub">Son 24 saat</div>
+        </div>
+    </div>
+
+    <!-- MARKETS -->
+    <div class="section-title">Piyasalar</div>
+    <div class="market-grid" id="marketGrid"></div>
+
+    <!-- BOT MANAGEMENT -->
+    <div class="section-title">Bot Yonetimi</div>
+    <div class="bot-row">
+        <div class="mgmt-card">
+            <div class="mgmt-title">Strateji & Ayarlar</div>
+            <div class="strat-btns" id="stratBtns">
+                <button class="strat-btn" data-strat="SCALP">SCALP</button>
+                <button class="strat-btn" data-strat="SWING">SWING</button>
+                <button class="strat-btn active" data-strat="TREND">TREND</button>
+                <button class="strat-btn" data-strat="GRID">GRID</button>
+            </div>
+            <div class="input-grid">
+                <div class="input-group">
+                    <label>Sermaye (&#8378;)</label>
+                    <input type="number" id="inputCapital" value="1000">
+                </div>
+                <div class="input-group">
+                    <label>Islem Basi Risk (%)</label>
+                    <input type="number" id="inputRisk" value="1.5" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label>Stop Loss (ATR x)</label>
+                    <input type="number" id="inputSL" value="1.5" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label>Take Profit (ATR x)</label>
+                    <input type="number" id="inputTP" value="3" step="0.5">
+                </div>
+            </div>
+        </div>
+
+        <div class="mgmt-card ai-card">
+            <div class="mgmt-title">AI Sinyal Motoru</div>
+            <div class="ai-badge">CLAUDE AI</div>
+            <div class="ai-status">
+                <div id="aiStatusContent">
+                    <span class="ai-status-dot waiting"></span>
+                    <span style="font-size:13px;color:var(--dim)">Bekleniyor...</span>
+                    <p class="ai-status-text" style="margin-top:10px">
+                        Bot baslatildiginda AI analiz motoru devreye girer ve piyasa
+                        kosullarini degerlendirerek islem sinyalleri uretir.
+                    </p>
+                </div>
+                <div class="ai-confidence">
+                    <span class="ai-confidence-label">Guven Skoru</span>
+                    <span class="ai-confidence-val" id="aiConfidence">0%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- POSITIONS -->
+    <div class="positions-section" id="positionsSection" style="display:none">
+        <div class="section-title">Acik Pozisyonlar</div>
+        <div class="pos-table">
+            <table>
+                <thead><tr>
+                    <th>Sembol</th><th>Yon</th><th>Giris</th><th>Guncel</th><th>Miktar</th><th>PnL</th><th>PnL %</th>
+                </tr></thead>
+                <tbody id="positionsBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="positions-section" id="historySection" style="display:none">
+        <div class="section-title">Son Islemler</div>
+        <div class="pos-table">
+            <table>
+                <thead><tr><th>Zaman</th><th>Sembol</th><th>Islem</th><th>PnL</th></tr></thead>
+                <tbody id="historyBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// Sparkline
+function drawSparkline(canvas, data, isUp) {
+    if (!canvas || !data || data.length < 2) return;
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    ctx.scale(dpr, dpr);
+    const w = rect.width, h = rect.height;
+    const min = Math.min(...data) * 0.9995;
+    const max = Math.max(...data) * 1.0005;
+    const range = max - min || 1;
+    const toX = i => (i / (data.length - 1)) * w;
+    const toY = v => h - ((v - min) / range) * h;
+
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    if (isUp) {
+        grad.addColorStop(0, 'rgba(0,255,136,0.15)');
+        grad.addColorStop(1, 'rgba(0,255,136,0)');
+        ctx.strokeStyle = '#00ff88';
+    } else {
+        grad.addColorStop(0, 'rgba(255,59,92,0.15)');
+        grad.addColorStop(1, 'rgba(255,59,92,0)');
+        ctx.strokeStyle = '#ff3b5c';
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(data[0]));
+    for (let i = 1; i < data.length; i++) ctx.lineTo(toX(i), toY(data[i]));
+    ctx.lineTo(toX(data.length-1), h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(data[0]));
+    for (let i = 1; i < data.length; i++) ctx.lineTo(toX(i), toY(data[i]));
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+}
+
+// Formatters
+function fmtPrice(v) {
+    if (v >= 10000) return v.toLocaleString('tr-TR', {minimumFractionDigits:0, maximumFractionDigits:0});
+    if (v >= 100) return v.toLocaleString('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2});
+    if (v >= 1) return v.toLocaleString('tr-TR', {minimumFractionDigits:4, maximumFractionDigits:4});
+    return v.toLocaleString('tr-TR', {minimumFractionDigits:4, maximumFractionDigits:6});
+}
+
+function fmtTry(v) {
+    const s = v >= 0 ? '+' : '';
+    return s + '\u20BA' + Math.abs(v).toLocaleString('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function pnlSign(v) { return (v >= 0 ? '+' : '') + v.toFixed(4); }
+
+const typeMap = {
+    'BTC/USDT':'KRIPTO','ETH/USDT':'KRIPTO','SOL/USDT':'KRIPTO',
+    'BNB/USDT':'KRIPTO','DOGE/USDT':'KRIPTO','AVAX/USDT':'KRIPTO',
+    'XAU/USD':'ALTIN','EUR/USD':'FOREX',
+};
+
+// Bot toggle
+document.getElementById('botToggle').addEventListener('change', async function() {
+    await fetch('/api/bot/toggle', { method: 'POST' });
+});
+
+// Strategy buttons
+document.querySelectorAll('.strat-btn').forEach(btn => {
+    btn.addEventListener('click', async function() {
+        document.querySelectorAll('.strat-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        await fetch('/api/settings', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({strategy: this.dataset.strat})
+        });
+    });
+});
+
+// Settings save on change
+['inputCapital','inputRisk','inputSL','inputTP'].forEach(id => {
+    document.getElementById(id).addEventListener('change', async function() {
+        const map = {inputCapital:'capital_try', inputRisk:'risk_per_trade', inputSL:'stop_loss', inputTP:'take_profit'};
+        const body = {}; body[map[id]] = this.value;
+        await fetch('/api/settings', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(body)
+        });
+    });
+});
+
+// Update
+function updateDashboard(d) {
+    const meta = d.meta;
+    document.getElementById('headerTime').textContent = meta.time || '--:--:--';
+    document.getElementById('botToggle').checked = meta.bot_active;
+
+    const label = document.getElementById('botLabel');
+    if (meta.bot_active) {
+        label.textContent = 'BOT AKTIF';
+        label.className = 'bot-toggle-label on';
+        document.getElementById('dotBinance').className = 'status-dot';
+    } else {
+        label.textContent = 'BOT DURDU';
+        label.className = 'bot-toggle-label off';
+        document.getElementById('dotBinance').className = 'status-dot off';
+    }
+
+    // Portfolio
+    const bal = d.balance;
+    document.getElementById('totalTry').innerHTML = '\u20BA' + bal.total_try.toLocaleString('tr-TR', {minimumFractionDigits:2});
+    document.getElementById('initialTry').innerHTML = '\u20BA' + bal.initial_try.toLocaleString('tr-TR', {minimumFractionDigits:2});
+
+    const dp = d.daily_pnl;
+    const tryVal = dp['try'] || 0;
+    const dpEl = document.getElementById('dailyPnl');
+    dpEl.innerHTML = fmtTry(tryVal);
+    dpEl.className = 'port-value ' + (dp.usdt >= 0 ? 'green' : 'red');
+
+    const badge = document.getElementById('dailyBadge');
+    badge.textContent = (dp.pct >= 0 ? '+' : '') + dp.pct.toFixed(2) + '%';
+    badge.className = 'port-badge ' + (dp.pct >= 0 ? 'up' : 'down');
+
+    document.getElementById('totalTrades').textContent = d.stats.total_trades;
+    document.getElementById('winCount').textContent = d.stats.wins;
+    document.getElementById('lossCount').textContent = d.stats.losses;
+    document.getElementById('winRate').textContent = d.stats.total_trades > 0 ? ('%' + d.stats.win_rate.toFixed(1)) : '\u2014';
+
+    // Ticker
+    const track = document.getElementById('tickerTrack');
+    let th = '';
+    d.tickers.forEach(t => {
+        const cls = t.change_pct >= 0 ? 'up' : 'down';
+        const arr = t.change_pct >= 0 ? '\u25B2' : '\u25BC';
+        th += `<div class="ticker-item"><span class="ticker-symbol">${t.symbol}</span><span class="ticker-price">${fmtPrice(t.price)}</span><span class="ticker-change ${cls}">${arr} ${Math.abs(t.change_pct).toFixed(1)}%</span></div>`;
+    });
+    track.innerHTML = th + th;
+
+    // Market cards
+    const grid = document.getElementById('marketGrid');
+    let ch = '';
+    const shown = d.tickers.slice(0, 6);
+    shown.forEach((t, i) => {
+        const isUp = t.change_pct >= 0;
+        const cls = isUp ? 'up' : 'down';
+        const sign = isUp ? '+' : '';
+        const type = typeMap[t.symbol] || 'KRIPTO';
+        ch += `<div class="market-card"><div class="market-header"><div><div class="market-name">${t.symbol}</div><div class="market-type">${type}</div></div><span class="market-change-badge ${cls}">${sign}${t.change_pct.toFixed(1)}%</span></div><div class="sparkline-container"><canvas id="sp${i}"></canvas></div><div class="market-price ${cls}">${fmtPrice(t.price)}</div></div>`;
+    });
+    grid.innerHTML = ch;
+    requestAnimationFrame(() => {
+        shown.forEach((t, i) => {
+            const c = document.getElementById('sp' + i);
+            if (c && t.sparkline) drawSparkline(c, t.sparkline, t.change_pct >= 0);
+        });
+    });
+
+    // AI
+    const aiC = document.getElementById('aiStatusContent');
+    if (meta.bot_active && d.signals && d.signals.length > 0) {
+        let st = d.signals.map(s => {
+            const ic = s.action === 'LONG' ? '<span style="color:var(--green)">&#9650;</span>' : s.action === 'SHORT' ? '<span style="color:var(--red)">&#9660;</span>' : '<span style="color:var(--dim)">&#9644;</span>';
+            return `${ic} <strong>${s.symbol}</strong>: ${s.action} (skor: ${s.score}/6)`;
+        }).join('<br>');
+        aiC.innerHTML = `<span class="ai-status-dot active"></span><span style="font-size:13px;color:var(--green)">Analiz aktif</span><p class="ai-status-text" style="margin-top:10px">${st}</p>`;
+        const avg = d.signals.reduce((a, b) => a + (b.confidence || 0), 0) / d.signals.length;
+        document.getElementById('aiConfidence').textContent = Math.round(avg * 100) + '%';
+    } else if (meta.bot_active) {
+        aiC.innerHTML = `<span class="ai-status-dot active"></span><span style="font-size:13px;color:var(--green)">Analiz baslatildi...</span>`;
+    }
+
+    // Positions
+    const ps = document.getElementById('positionsSection');
+    const pb = document.getElementById('positionsBody');
+    if (d.positions.length > 0) {
+        ps.style.display = 'block';
+        let ph = '';
+        d.positions.forEach(p => {
+            const sc = p.side === 'long' ? 'long' : 'short';
+            const sl = p.side === 'long' ? 'LONG' : 'SHORT';
+            const pc = p.pnl >= 0 ? 'green' : 'red';
+            ph += `<tr><td class="mono" style="font-weight:600">${p.symbol}</td><td><span class="side-badge ${sc}">${sl}</span></td><td class="mono">${fmtPrice(p.entry_price)}</td><td class="mono">${fmtPrice(p.current_price)}</td><td class="mono">${p.amount.toFixed(6)}</td><td class="mono ${pc}">${pnlSign(p.pnl)} USDT</td><td class="mono ${pc}">${(p.pnl_pct>=0?'+':'')}${p.pnl_pct.toFixed(2)}%</td></tr>`;
+        });
+        pb.innerHTML = ph;
+    } else {
+        ps.style.display = 'none';
+    }
+
+    // History
+    const hs = document.getElementById('historySection');
+    const hb = document.getElementById('historyBody');
+    if (d.trade_history.length > 0) {
+        hs.style.display = 'block';
+        let hh = '';
+        d.trade_history.slice().reverse().forEach(t => {
+            const c = t.pnl >= 0 ? 'green' : 'red';
+            hh += `<tr><td class="mono dim">${t.time}</td><td class="mono" style="font-weight:600">${t.symbol}</td><td>${t.action}</td><td class="mono ${c}">${pnlSign(t.pnl)} USDT</td></tr>`;
+        });
+        hb.innerHTML = hh;
+    } else {
+        hs.style.display = 'none';
+    }
+
+    // Sync settings
+    document.querySelectorAll('.strat-btn').forEach(b => b.classList.toggle('active', b.dataset.strat === d.settings.strategy));
+}
+
+// Polling
+async function fetchStatus() {
+    try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        updateDashboard(data);
+        document.getElementById('dotConnection').className = 'status-dot';
+    } catch(e) {
+        document.getElementById('dotConnection').className = 'status-dot off';
+    }
+}
+
+fetchStatus();
+setInterval(fetchStatus, 2000);
+</script>
+</body>
+</html>
