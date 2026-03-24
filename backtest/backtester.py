@@ -226,7 +226,7 @@ class Backtester:
             mean_r = np.mean(returns)
             std_r = np.std(returns)
             if std_r > 0:
-                sharpe = (mean_r / std_r) * np.sqrt(252)  # Yıllık
+                sharpe = (mean_r / std_r) * np.sqrt(252 * 24)  # 1h bar icin yillik
 
         total_pnl = sum(t["pnl"] for t in trades)
         avg_win = np.mean([t["pnl"] for t in wins]) if wins else 0

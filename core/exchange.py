@@ -266,7 +266,10 @@ class MockExchange:
             pnl = (pos["entry_price"] - current_price) * close_amount
 
         pnl *= pos.get("leverage", 1)
-        self.balance["USDT"] += pnl
+
+        # Margin'i geri don + PnL ekle
+        margin = (pos["entry_price"] * close_amount) / pos.get("leverage", 1)
+        self.balance["USDT"] += margin + pnl
 
         if close_amount >= pos["amount"]:
             del self.positions[symbol]
@@ -304,11 +307,14 @@ class MockExchange:
                 return
 
         # Yeni pozisyon aç
-        cost = (price * amount) / leverage
-        if cost > self.balance["USDT"]:
+        margin = (price * amount) / leverage
+        if margin > self.balance["USDT"]:
             logger.warning("Yetersiz bakiye: %.2f gerekli, %.2f mevcut",
-                           cost, self.balance["USDT"])
+                           margin, self.balance["USDT"])
             return
+
+        # Margin'i bakiyeden dus
+        self.balance["USDT"] -= margin
 
         self.positions[symbol] = {
             "symbol": symbol,
@@ -382,60 +388,110 @@ class RealExchange:
                      "testnet" if testnet else "mainnet")
 
     def get_balance(self) -> dict:
-        balance = self.exchange.fetch_balance()
-        usdt = balance.get("USDT", {})
-        return {
-            "total": usdt.get("total", 0),
-            "free": usdt.get("free", 0),
-            "used": usdt.get("used", 0),
-        }
+        try:
+            balance = self.exchange.fetch_balance()
+            usdt = balance.get("USDT", {})
+            return {
+                "total": usdt.get("total", 0) or 0,
+                "free": usdt.get("free", 0) or 0,
+                "used": usdt.get("used", 0) or 0,
+                "unrealized_pnl": 0,
+            }
+        except Exception as e:
+            logger.error("Binance get_balance hatasi: %s", e)
+            return {"total": 0, "free": 0, "used": 0, "unrealized_pnl": 0}
 
     def get_ticker(self, symbol: str) -> dict:
-        ticker = self.exchange.fetch_ticker(symbol)
-        return {
-            "symbol": symbol,
-            "last": ticker["last"],
-            "bid": ticker["bid"],
-            "ask": ticker["ask"],
-            "timestamp": ticker["timestamp"],
-        }
+        try:
+            ticker = self.exchange.fetch_ticker(symbol)
+            return {
+                "symbol": symbol,
+                "last": ticker["last"],
+                "bid": ticker["bid"],
+                "ask": ticker["ask"],
+                "timestamp": ticker["timestamp"],
+            }
+        except Exception as e:
+            logger.error("Binance get_ticker hatasi %s: %s", symbol, e)
+            return {"symbol": symbol, "last": 0, "bid": 0, "ask": 0, "timestamp": 0}
+
+    def get_all_tickers(self) -> list:
+        """Tum izlenen sembollerin fiyat bilgisi."""
+        result = []
+        for symbol in getattr(config, "WATCH_PAIRS", config.TRADING_PAIRS):
+            try:
+                ticker = self.exchange.fetch_ticker(symbol)
+                price = ticker.get("last", 0) or 0
+                change_pct = ticker.get("percentage", 0) or 0
+                result.append({
+                    "symbol": symbol,
+                    "price": price,
+                    "change_pct": round(change_pct, 2),
+                    "sparkline": [price],
+                })
+            except Exception as e:
+                logger.error("Ticker hatasi %s: %s", symbol, e)
+        return result
 
     def fetch_ohlcv(self, symbol: str, timeframe: str = "1h",
                     limit: int = 100) -> pd.DataFrame:
-        ohlcv = self.exchange.fetch_ohlcv(symbol, timeframe, limit=limit)
-        df = pd.DataFrame(ohlcv, columns=["timestamp", "open", "high", "low", "close", "volume"])
-        df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
-        df.set_index("timestamp", inplace=True)
-        return df
+        try:
+            ohlcv = self.exchange.fetch_ohlcv(symbol, timeframe, limit=limit)
+            df = pd.DataFrame(ohlcv, columns=["timestamp", "open", "high", "low", "close", "volume"])
+            df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+            df.set_index("timestamp", inplace=True)
+            return df
+        except Exception as e:
+            logger.error("Binance fetch_ohlcv hatasi %s: %s", symbol, e)
+            return pd.DataFrame()
 
     def set_leverage(self, symbol: str, leverage: int):
-        market_symbol = symbol.replace("/", "")
-        self.exchange.fapiPrivate_post_leverage({
-            "symbol": market_symbol,
-            "leverage": leverage,
-        })
+        try:
+            market_symbol = symbol.replace("/", "")
+            self.exchange.fapiPrivate_post_leverage({
+                "symbol": market_symbol,
+                "leverage": leverage,
+            })
+        except Exception as e:
+            logger.error("Leverage ayarlama hatasi %s: %s", symbol, e)
 
     def create_order(self, symbol: str, order_type: str, side: str,
                      amount: float, price: Optional[float] = None,
                      params: Optional[dict] = None) -> dict:
-        return self.exchange.create_order(symbol, order_type, side, amount,
-                                          price, params or {})
+        try:
+            return self.exchange.create_order(symbol, order_type, side, amount,
+                                              price, params or {})
+        except Exception as e:
+            logger.error("Emir olusturma hatasi %s: %s", symbol, e)
+            return {"error": str(e)}
 
     def cancel_order(self, order_id: str, symbol: str = "") -> dict:
-        return self.exchange.cancel_order(order_id, symbol)
+        try:
+            return self.exchange.cancel_order(order_id, symbol)
+        except Exception as e:
+            logger.error("Emir iptal hatasi: %s", e)
+            return {"error": str(e)}
 
     def get_positions(self) -> list:
-        positions = self.exchange.fetch_positions()
-        return [p for p in positions if float(p.get("contracts", 0)) > 0]
+        try:
+            positions = self.exchange.fetch_positions()
+            return [p for p in positions if float(p.get("contracts", 0)) > 0]
+        except Exception as e:
+            logger.error("Pozisyon getirme hatasi: %s", e)
+            return []
 
     def close_position(self, symbol: str, amount: Optional[float] = None) -> dict:
-        positions = self.get_positions()
-        for pos in positions:
-            if pos["symbol"] == symbol:
-                side = "sell" if pos["side"] == "long" else "buy"
-                close_amount = amount or float(pos["contracts"])
-                return self.create_order(symbol, "market", side, close_amount)
-        return {"error": "No position found"}
+        try:
+            positions = self.get_positions()
+            for pos in positions:
+                if pos["symbol"] == symbol:
+                    side = "sell" if pos["side"] == "long" else "buy"
+                    close_amount = amount or float(pos["contracts"])
+                    return self.create_order(symbol, "market", side, close_amount)
+            return {"error": "No position found"}
+        except Exception as e:
+            logger.error("Pozisyon kapatma hatasi %s: %s", symbol, e)
+            return {"error": str(e)}
 
 
 def get_exchange():

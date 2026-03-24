@@ -7,7 +7,6 @@ import sys
 import os
 import threading
 import time
-import json
 import logging
 from datetime import datetime
 from flask import Flask, render_template, jsonify, request
@@ -35,9 +34,11 @@ app = Flask(__name__,
 
 
 class BotState:
-    """Bot durumunu tutan global state."""
+    """Bot durumunu tutan global state — thread-safe."""
 
     def __init__(self):
+        self._lock = threading.Lock()
+
         self.exchange = get_exchange()
         self.strategy = StrategyEngine(self.exchange)
         self.risk_manager = self.strategy.risk_manager
@@ -52,9 +53,9 @@ class BotState:
         self.last_update = None
         self.cycle_count = 0
         self.initial_balance_try = config.INITIAL_CAPITAL_TRY
-        self.initial_balance_usdt = 30.0
+        self.initial_balance_usdt = config.INITIAL_CAPITAL_TRY / config.TRY_USDT_RATE
         self.trade_history = []
-        self.equity_curve = [30.0]
+        self.equity_curve = [self.initial_balance_usdt]
         self.active_strategy = config.ACTIVE_STRATEGY
 
         # Istatistikler
@@ -67,22 +68,51 @@ class BotState:
 
     def record_trade(self, result: dict):
         pnl = result.get("pnl", 0)
-        self.total_trades += 1
-        self.total_pnl += pnl
-        if pnl > 0:
-            self.wins += 1
-        else:
-            self.losses += 1
-        self.best_trade = max(self.best_trade, pnl)
-        self.worst_trade = min(self.worst_trade, pnl)
-        self.trade_history.append({
-            "action": result.get("action", ""),
-            "symbol": result.get("symbol", ""),
-            "pnl": round(pnl, 4),
-            "time": datetime.utcnow().strftime("%H:%M:%S"),
-        })
-        if len(self.trade_history) > 100:
-            self.trade_history = self.trade_history[-100:]
+        with self._lock:
+            self.total_trades += 1
+            self.total_pnl += pnl
+            if pnl > 0:
+                self.wins += 1
+            else:
+                self.losses += 1
+            self.best_trade = max(self.best_trade, pnl)
+            self.worst_trade = min(self.worst_trade, pnl)
+            self.trade_history.append({
+                "action": result.get("action", ""),
+                "symbol": result.get("symbol", ""),
+                "pnl": round(pnl, 4),
+                "time": datetime.utcnow().strftime("%H:%M:%S"),
+            })
+            if len(self.trade_history) > 100:
+                self.trade_history = self.trade_history[-100:]
+
+    def get_snapshot(self) -> dict:
+        """Thread-safe snapshot of mutable state."""
+        with self._lock:
+            return {
+                "total_trades": self.total_trades,
+                "wins": self.wins,
+                "losses": self.losses,
+                "total_pnl": self.total_pnl,
+                "best_trade": self.best_trade,
+                "worst_trade": self.worst_trade,
+                "trade_history": list(self.trade_history),
+                "equity_curve": list(self.equity_curve),
+                "signals": dict(self.signals),
+                "bot_active": self.bot_active,
+                "cycle_count": self.cycle_count,
+                "last_update": self.last_update,
+            }
+
+    def update_equity(self, value: float):
+        with self._lock:
+            self.equity_curve.append(round(value, 4))
+            if len(self.equity_curve) > 500:
+                self.equity_curve = self.equity_curve[-500:]
+
+    def update_signals(self, symbol: str, signal: dict):
+        with self._lock:
+            self.signals[symbol] = signal
 
 
 bot = BotState()
@@ -122,9 +152,14 @@ def bot_loop():
             for symbol in config.TRADING_PAIRS:
                 try:
                     result = bot.strategy.evaluate(symbol)
-                    bot.signals[symbol] = result
+                    bot.update_signals(symbol, result)
 
                     if result["action"] in ("LONG", "SHORT"):
+                        # Duplicate position guard
+                        if hasattr(bot.exchange, "positions") and symbol in bot.exchange.positions:
+                            logger.info("Zaten acik pozisyon var: %s, skip", symbol)
+                            continue
+
                         spread_check = bot.slippage_guard.pre_order_check(
                             bot.exchange, symbol
                         )
@@ -143,9 +178,7 @@ def bot_loop():
                     logger.error("Strateji hatasi %s: %s", symbol, e)
 
             # Equity curve guncelle
-            bot.equity_curve.append(round(balance.get("total", 30), 4))
-            if len(bot.equity_curve) > 500:
-                bot.equity_curve = bot.equity_curve[-500:]
+            bot.update_equity(balance.get("total", bot.initial_balance_usdt))
 
             bot.last_update = datetime.utcnow().strftime("%H:%M:%S")
 
@@ -165,19 +198,36 @@ def index():
 
 @app.route("/api/status")
 def api_status():
-    """Ana veri endpoint."""
-    balance = bot.exchange.get_balance()
-    positions = bot.exchange.get_positions()
+    """Ana veri endpoint — thread-safe snapshot kullanir."""
+    try:
+        balance = bot.exchange.get_balance()
+    except Exception as e:
+        logger.error("Balance hatasi: %s", e)
+        balance = {"total": 0, "free": 0, "unrealized_pnl": 0}
+
+    try:
+        positions = bot.exchange.get_positions()
+    except Exception as e:
+        logger.error("Positions hatasi: %s", e)
+        positions = []
+
     cb = bot.risk_manager.check_circuit_breakers(
         balance.get("total", 0), bot.initial_balance_usdt
     )
 
     # Tickers (tum piyasalar)
-    tickers = bot.exchange.get_all_tickers()
+    try:
+        tickers = bot.exchange.get_all_tickers()
+    except Exception as e:
+        logger.error("Tickers hatasi: %s", e)
+        tickers = []
+
+    # Thread-safe snapshot
+    snap = bot.get_snapshot()
 
     # Sinyaller
     signals_data = []
-    for sym, sig in bot.signals.items():
+    for sym, sig in snap["signals"].items():
         signal_info = sig.get("signal", {})
         signals_data.append({
             "symbol": sym,
@@ -201,7 +251,7 @@ def api_status():
             "pnl_pct": p.get("pnl_pct", 0),
         })
 
-    win_rate = (bot.wins / bot.total_trades * 100) if bot.total_trades > 0 else 0
+    win_rate = (snap["wins"] / snap["total_trades"] * 100) if snap["total_trades"] > 0 else 0
     total_usdt = balance.get("total", 0)
     total_try = total_usdt * config.TRY_USDT_RATE
     daily_pnl_usdt = bot.risk_manager.daily_pnl
@@ -224,13 +274,13 @@ def api_status():
         "positions": pos_data,
         "signals": signals_data,
         "stats": {
-            "total_trades": bot.total_trades,
-            "wins": bot.wins,
-            "losses": bot.losses,
+            "total_trades": snap["total_trades"],
+            "wins": snap["wins"],
+            "losses": snap["losses"],
             "win_rate": round(win_rate, 1),
-            "total_pnl": round(bot.total_pnl, 4),
-            "best_trade": round(bot.best_trade, 4),
-            "worst_trade": round(bot.worst_trade, 4),
+            "total_pnl": round(snap["total_pnl"], 4),
+            "best_trade": round(snap["best_trade"], 4),
+            "worst_trade": round(snap["worst_trade"], 4),
         },
         "circuit_breaker": {
             "active": cb["should_stop"],
@@ -239,8 +289,8 @@ def api_status():
             "weekly_loss": cb["weekly_loss_pct"],
             "drawdown": cb["drawdown_pct"],
         },
-        "equity_curve": bot.equity_curve[-100:],
-        "trade_history": bot.trade_history[-20:],
+        "equity_curve": snap["equity_curve"][-100:],
+        "trade_history": snap["trade_history"][-20:],
         "settings": {
             "strategy": bot.active_strategy,
             "capital_try": bot.initial_balance_try,
@@ -250,10 +300,10 @@ def api_status():
             "leverage": config.LEVERAGE,
         },
         "meta": {
-            "bot_active": bot.bot_active,
+            "bot_active": snap["bot_active"],
             "mode": "MOCK" if config.USE_MOCK else "LIVE",
-            "cycle": bot.cycle_count,
-            "last_update": bot.last_update,
+            "cycle": snap["cycle_count"],
+            "last_update": snap["last_update"],
             "pairs": config.TRADING_PAIRS,
             "time": datetime.utcnow().strftime("%H:%M:%S"),
         },
@@ -272,14 +322,15 @@ def toggle_bot():
 @app.route("/api/reset", methods=["POST"])
 def reset_stats():
     """Istatistikleri sifirla."""
-    bot.total_trades = 0
-    bot.wins = 0
-    bot.losses = 0
-    bot.total_pnl = 0.0
-    bot.best_trade = 0.0
-    bot.worst_trade = 0.0
-    bot.trade_history = []
-    bot.equity_curve = [30.0]
+    with bot._lock:
+        bot.total_trades = 0
+        bot.wins = 0
+        bot.losses = 0
+        bot.total_pnl = 0.0
+        bot.best_trade = 0.0
+        bot.worst_trade = 0.0
+        bot.trade_history = []
+        bot.equity_curve = [bot.initial_balance_usdt]
     bot.risk_manager.daily_pnl = 0.0
     bot.risk_manager.weekly_pnl = 0.0
     logger.info("Istatistikler sifirlandi")
@@ -292,8 +343,10 @@ def update_settings():
     data = request.json or {}
 
     if "strategy" in data:
-        bot.active_strategy = data["strategy"]
-        config.ACTIVE_STRATEGY = data["strategy"]
+        val = data["strategy"]
+        if val in config.STRATEGY_TYPES:
+            bot.active_strategy = val
+            config.ACTIVE_STRATEGY = val
 
     if "capital_try" in data:
         try:
@@ -315,7 +368,7 @@ def update_settings():
     if "stop_loss" in data:
         try:
             val = float(data["stop_loss"])
-            if val > 0:
+            if 0 < val <= 10:
                 config.ATR_STOP_MULTIPLIER = val
         except (ValueError, TypeError):
             pass
@@ -323,7 +376,7 @@ def update_settings():
     if "take_profit" in data:
         try:
             val = float(data["take_profit"])
-            if val > 0:
+            if 0 < val <= 20:
                 config.ATR_TP_MULTIPLIER = val
         except (ValueError, TypeError):
             pass

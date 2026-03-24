@@ -82,8 +82,9 @@ class StrategyEngine:
 
         # Yeni pozisyon açılabilir mi?
         positions = self.exchange.get_positions()
+        initial_capital = config.INITIAL_CAPITAL_TRY / config.TRY_USDT_RATE
         can_open, msg = self.risk_manager.can_open_position(
-            len(positions), balance.get("total", 0), capital
+            len(positions), balance.get("total", 0), initial_capital
         )
         if not can_open:
             return {"symbol": symbol, "action": "WAIT",

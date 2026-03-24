@@ -19,7 +19,8 @@ class RiskManager:
         self.peak_balance = 0.0
         self.trade_log = []  # günlük/haftalık PnL takibi
         self._daily_reset = datetime.utcnow().date()
-        self._weekly_reset = datetime.utcnow().isocalendar()[1]
+        iso = datetime.utcnow().isocalendar()
+        self._weekly_reset = (iso[0], iso[1])  # (year, week) tuple — yil siniri fix
 
     def calculate_position_size(self, capital: float, entry: float,
                                 stop_loss: float) -> float:
@@ -45,7 +46,7 @@ class RiskManager:
     def calculate_stop_loss(self, entry: float, direction: str,
                             atr: float) -> float:
         """ATR tabanlı dinamik stop loss."""
-        if direction == "LONG":
+        if direction.upper() == "LONG":
             sl = entry - (atr * config.ATR_STOP_MULTIPLIER)
         else:
             sl = entry + (atr * config.ATR_STOP_MULTIPLIER)
@@ -60,7 +61,10 @@ class RiskManager:
         TP3: %20 kapat — R:R = 1:3 (trailing stop ile)
         """
         risk = abs(entry - stop_loss)
-        if direction == "LONG":
+        if risk <= 0:
+            return (entry, entry, entry)
+
+        if direction.upper() == "LONG":
             tp1 = entry + risk * 1.0
             tp2 = entry + risk * 2.0
             tp3 = entry + risk * 3.0
@@ -78,6 +82,10 @@ class RiskManager:
         Günlük: %5, Haftalık: %10, Drawdown: %20
         """
         self._check_reset()
+
+        # peak_balance ilk seferde initial_balance ile baslat
+        if self.peak_balance <= 0:
+            self.peak_balance = max(initial_balance, current_balance, 0.01)
 
         # Drawdown hesapla
         if current_balance > self.peak_balance:
@@ -132,18 +140,20 @@ class RiskManager:
         TP2'ye ulaşıldıktan sonra trailing stop.
         Fiyat yeni zirve/dip yaptığında stop ATR kadar taşınır.
         """
-        if direction == "LONG":
+        if direction.upper() == "LONG":
             new_stop = current_price - (atr * config.ATR_STOP_MULTIPLIER)
             return max(stop_loss, round(new_stop, 2))
         else:
             new_stop = current_price + (atr * config.ATR_STOP_MULTIPLIER)
             return min(stop_loss, round(new_stop, 2))
 
-    def can_open_position(self, open_positions: int,
+    def can_open_position(self, open_positions,
                           current_balance: float,
                           initial_balance: float) -> tuple:
         """Yeni pozisyon açılabilir mi?"""
-        if open_positions >= config.MAX_OPEN_POSITIONS:
+        # list veya int gelebilir — her ikisini de handle et
+        count = len(open_positions) if isinstance(open_positions, list) else int(open_positions)
+        if count >= config.MAX_OPEN_POSITIONS:
             return False, f"Max pozisyon sayısı ({config.MAX_OPEN_POSITIONS}) doldu"
 
         cb = self.check_circuit_breakers(current_balance, initial_balance)
@@ -155,7 +165,8 @@ class RiskManager:
     def _check_reset(self):
         """Günlük/haftalık PnL sıfırlama."""
         today = datetime.utcnow().date()
-        week = datetime.utcnow().isocalendar()[1]
+        iso = datetime.utcnow().isocalendar()
+        week = (iso[0], iso[1])
 
         if today != self._daily_reset:
             self.daily_pnl = 0.0

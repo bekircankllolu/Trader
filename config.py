@@ -9,7 +9,7 @@ load_dotenv()
 EXCHANGE = "binance"
 API_KEY = os.getenv("BINANCE_API_KEY", "")
 API_SECRET = os.getenv("BINANCE_API_SECRET", "")
-TESTNET = True
+TESTNET = True  # Gercek trade icin False yap — DIKKAT: gercek para kullanilir!
 USE_MOCK = os.getenv("USE_MOCK", "True").lower() == "true"
 
 # ==============================================
